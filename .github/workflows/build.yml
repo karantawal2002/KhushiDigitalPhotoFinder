@@ -1,0 +1,35 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build app
+        run: pyinstaller --noconfirm --clean --onedir --windowed --name KhushiDigitalPhotoFinder app.py
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Create Setup.exe
+        run: iscc installer.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KHUSHI-DIGITAL-Windows-Installer
+          path: Output/KhushiDigitalSetup.exe
