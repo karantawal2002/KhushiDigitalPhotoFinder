@@ -2,3 +2,6 @@ Pillow>=10.0
 ImageHash>=4.3
 opencv-contrib-python>=4.9
 numpy>=1.26
+google-api-python-client>=2.130
+google-auth-oauthlib>=1.2
+google-auth-httplib2>=0.2
