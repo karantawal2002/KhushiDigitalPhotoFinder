@@ -107,13 +107,34 @@ class App:
  def models(self):
   for p,u in URLS.items():
    if not p.exists(): self.q.put(('status','Downloading AI face models for first use…')); urllib.request.urlretrieve(u,p)
-  return cv2.FaceDetectorYN_create(str(Y),'',(320,320),.85,.3,5000),cv2.FaceRecognizerSF_create(str(S),'')
+  return cv2.FaceDetectorYN_create(str(Y),'',(320,320),.55,.3,5000),cv2.FaceRecognizerSF_create(str(S),'')
  def vectors(self,p,d,r):
-  img=cv2.imread(str(p))
-  if img is None:return []
-  h,w=img.shape[:2]; d.setInputSize((w,h)); _,faces=d.detect(img); out=[]
-  if faces is not None:
-   for f in faces: out.append(r.feature(r.alignCrop(img,f)).astype(np.float32).flatten())
+  # Load through Pillow so EXIF orientation and non-ASCII Windows paths work.
+  try:
+   with Image.open(p) as pil:
+    pil=ImageOps.exif_transpose(pil).convert('RGB')
+    rgb=np.asarray(pil)
+   img=cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR)
+  except Exception:
+   return []
+  if img is None or img.size==0:return []
+  out=[]
+  # Retry at progressively larger sizes: small faces in album scans can be missed
+  # when the detector sees the original low-resolution image.
+  for scale in (1.0,1.5,2.0):
+   work=cv2.resize(img,None,fx=scale,fy=scale,interpolation=cv2.INTER_CUBIC) if scale!=1.0 else img
+   h,w=work.shape[:2]
+   try:
+    d.setInputSize((w,h)); _,faces=d.detect(work)
+   except Exception:
+    continue
+   if faces is not None:
+    for f in faces:
+     try:
+      v=r.feature(r.alignCrop(work,f)).astype(np.float32).flatten()
+      if v.size:out.append(v)
+     except Exception:pass
+    if out:break
   return out
  def sha(self,p):
   z=hashlib.sha256()
@@ -178,7 +199,7 @@ class App:
  def facework(self,p):
   try:
    d,r=self.models(); qs=self.vectors(p,d,r)
-   if not qs:self.q.put(('done','No face detected in sample. Choose a clear face photo.')); return
+   if not qs:self.q.put(('done','Face not detected. Try a front-facing, well-lit original JPG/PNG; avoid tiny face crops or blurred photos. Face detection now retries at multiple sizes.')); return
    with self.lock: rows=self.db.execute('SELECT path,vec FROM faces').fetchall()
    best={}
    for path,blob in rows:

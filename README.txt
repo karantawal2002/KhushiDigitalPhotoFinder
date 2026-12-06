@@ -42,3 +42,10 @@ PRIVACY / ORIGINAL FILES
 BUILD WINDOWS INSTALLER
 GitHub Actions workflow: .github/workflows/build.yml
 Push the folder contents to the main branch or run the workflow manually. It builds a Windows installer artifact named KHUSHI-DIGITAL-Setup-v3.
+
+
+V4 FACE DETECTION UPDATE
+- Lower YuNet confidence threshold for better recall.
+- EXIF-correct image loading and support for Windows paths with non-English characters.
+- Multi-scale detection retries for smaller faces.
+- Face-not-found message includes practical guidance.
